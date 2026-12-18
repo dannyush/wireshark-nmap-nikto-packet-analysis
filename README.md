@@ -1,5 +1,3 @@
-# wireshark-nmap-nikto-packet-analysis
-Wireshark analysis of Nmap SYN, Nmap service and Nikto scans against a pfSense lab firewall, showing how each scan looks at packet level. Includes tcpdump captures, filters and findings.
 # Packet Capture Analysis: Recognising Nmap and Nikto Scans on the Wire
 
 A hands-on lab that captures the network traffic produced by three kinds of activity (normal browsing, Nmap scanning and Nikto web scanning) and uses Wireshark to show how each one looks on the wire. The goal is to learn what a scanner's fingerprint looks like at packet level, which is the knowledge behind IDS/IPS rules.
@@ -48,11 +46,9 @@ Each capture used two terminal tabs on Kali, run from `~/captures`:
 ### 1. Baseline (28 packets)
 A small, quiet file: an ARP exchange to find pfSense, then a few TCP handshakes and HTTP messages. This is the reference point for what ordinary traffic looks like. The capture used a `host 192.168.1.1` filter, so only traffic to and from pfSense was recorded.
 
-The Protocol Hierarchy view (Statistics > Protocol Hierarchy, no display filter) shows the full mix of protocols in the 28 packets. Filtering on `http` alone leaves just 2 packets, a request and its reply, so the HTTP part of a normal session is tiny compared with what the scans produce.
+The Protocol Hierarchy view (Statistics > Protocol Hierarchy) below is filtered to `http`, which leaves just 2 packets (a request and its reply) out of the 28. The HTTP part of a normal session is tiny compared with what the scans produce.
 
-![Baseline capture in the terminal](screenshots/01-baseline-capture.png)
-![Baseline in Wireshark](screenshots/01-baseline-wireshark.png)
-![Baseline protocol hierarchy](screenshots/01-baseline-protocol-hierarchy.png)
+![Baseline Protocol Hierarchy, filtered to HTTP](baseline-wireshark.png)
 
 ### 2. Nmap SYN scan (2,014 packets)
 - Filter used: `tcp.flags.syn == 1 && tcp.flags.ack == 0`
@@ -61,9 +57,9 @@ The Protocol Hierarchy view (Statistics > Protocol Hierarchy, no display filter)
 - Nmap uses more than one source port: a short discovery burst first (source port 43874), then the main sweep (source port 43876).
 - Open ports are shown by `[SYN, ACK]` replies (filter `tcp.flags.syn == 1 && tcp.flags.ack == 1`). There were **6 SYN-ACK packets but only 3 distinct open ports (53 DNS, 80 HTTP, 443 HTTPS)**, because Nmap re-probes ports and port 443 answered several times. This matches the services pfSense runs.
 
-![Nmap SYN scan output](screenshots/02-nmap-syn-scan.png)
-![SYN probes in Wireshark](screenshots/02-nmap-syn-wireshark.png)
-![Open ports (SYN-ACK replies)](screenshots/02-nmap-syn-open-ports.png)
+![Nmap SYN scan output](nmap-syn-scan.png)
+![SYN probes in Wireshark](02-nmap-syn-wireshark.png)
+![Open ports (SYN-ACK replies)](nmap-syn-open-ports.png)
 
 ### 3. Nmap service scan (2,307 packets)
 - The file contains a port sweep (the `-sV` option scans first) plus **18 HTTP packets** (filter `http`).
@@ -71,8 +67,8 @@ The Protocol Hierarchy view (Statistics > Protocol Hierarchy, no display filter)
 - pfSense answered with `301 Moved Permanently`, redirecting HTTP to HTTPS.
 - Compared with capture 2, this scan sends real application data, not just connection attempts, so it is much easier for an IDS to recognise.
 
-![Nmap service scan output](screenshots/03-nmap-service-scan.png)
-![Nmap HTTP probes in Wireshark](screenshots/03-nmap-sv-wireshark.png)
+![Nmap service scan output](nmap-service-scan.png)
+![Nmap HTTP probes in Wireshark](03-nmap-sv-wireshark.png)
 
 ### 4. Nikto (24,980 packets)
 - Nikto reported 8,189 requests; the capture shows **8,172 HTTP requests** (filter `http.request`), about a third of all packets.
@@ -80,9 +76,9 @@ The Protocol Hierarchy view (Statistics > Protocol Hierarchy, no display filter)
 - `/nosuchfile.asp` and `/nosuchfile.aspx` are Nikto's test of how a server answers a missing page, a well-known Nikto signature.
 - **8,144 of the requests (about 99.7%) received `301 Moved Permanently`** (filter `http.response.code == 301`).
 
-![Nikto scan output](screenshots/04-nikto-scan.png)
-![Nikto requests in Wireshark](screenshots/04-nikto-wireshark.png)
-![301 responses to Nikto](screenshots/04-nikto-301-responses.png)
+![Nikto scan output](nikto-scan.png)
+![Nikto requests in Wireshark](04-nikto-wireshark.png)
+![301 responses to Nikto](04-nikto-301-response.png)
 
 ## Lessons learned
 
@@ -102,23 +98,15 @@ The same scanning activity can be detected by an IDS. In my companion Suricata I
 ```
 .
 ├── README.md
-├── captures/
-│   ├── 01-baseline.pcap
-│   ├── 02-nmap-syn.pcap
-│   ├── 03-nmap-sv.pcap
-│   └── 04-nikto.pcap
-└── screenshots/
-    ├── 01-baseline-capture.png
-    ├── 01-baseline-wireshark.png
-    ├── 01-baseline-protocol-hierarchy.png
-    ├── 02-nmap-syn-scan.png
-    ├── 02-nmap-syn-wireshark.png
-    ├── 02-nmap-syn-open-ports.png
-    ├── 03-nmap-service-scan.png
-    ├── 03-nmap-sv-wireshark.png
-    ├── 04-nikto-scan.png
-    ├── 04-nikto-wireshark.png
-    └── 04-nikto-301-responses.png
+├── baseline-wireshark.png
+├── nmap-syn-scan.png
+├── 02-nmap-syn-wireshark.png
+├── nmap-syn-open-ports.png
+├── nmap-service-scan.png
+├── 03-nmap-sv-wireshark.png
+├── nikto-scan.png
+├── 04-nikto-wireshark.png
+└── 04-nikto-301-response.png
 ```
 
 ## Disclaimer
